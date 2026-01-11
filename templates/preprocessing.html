@@ -1,0 +1,248 @@
+{% extends "base.html" %} {% block title %}Preprocessing{% endblock %} {% block
+content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <!-- Page Header -->
+  <div class="mb-8">
+    <div class="flex items-center gap-2 text-primary mb-2">
+      <span class="material-symbols-outlined text-sm">school</span>
+      <span class="text-xs font-bold uppercase tracking-wider"
+        >Educational Demo</span
+      >
+    </div>
+    <h1
+      class="text-3xl md:text-4xl font-black leading-tight tracking-[-0.033em] mb-3"
+    >
+      Pipeline Preprocessing
+    </h1>
+    <p class="text-text-secondary text-base max-w-3xl">
+      Lihat tahapan preprocessing teks menggunakan algoritma Enhanced Confix
+      Stripping (ECS) dari library Sastrawi.
+    </p>
+  </div>
+
+  <!-- Document Selector -->
+  <div
+    class="bg-white rounded-xl p-6 border border-border-light shadow-sm mb-6"
+  >
+    <label class="block text-sm font-bold mb-3">Pilih Dokumen</label>
+    <select
+      id="doc-selector"
+      class="w-full px-4 py-3 border border-border-light rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+    >
+      <option value="">
+        -- Pilih dokumen untuk melihat detail preprocessing --
+      </option>
+    </select>
+  </div>
+
+  <!-- Preprocessing Steps -->
+  <div id="preprocessing-steps" class="hidden space-y-6">
+    <!-- Step 1: Original -->
+    <div class="bg-white rounded-xl p-6 border border-border-light shadow-sm">
+      <div class="flex items-center gap-3 mb-4">
+        <div
+          class="size-10 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-600"
+        >
+          1
+        </div>
+        <h3 class="text-lg font-bold">Teks Asli</h3>
+      </div>
+      <div class="bg-gray-50 rounded-lg p-4 font-mono text-sm overflow-x-auto">
+        <pre id="step-original" class="whitespace-pre-wrap">-</pre>
+      </div>
+    </div>
+
+    <!-- Step 2: Case Folding -->
+    <div class="bg-white rounded-xl p-6 border border-border-light shadow-sm">
+      <div class="flex items-center gap-3 mb-4">
+        <div
+          class="size-10 rounded-full bg-blue-100 flex items-center justify-center font-bold text-primary"
+        >
+          2
+        </div>
+        <div>
+          <h3 class="text-lg font-bold">Case Folding</h3>
+          <p class="text-xs text-text-secondary">
+            Mengubah semua karakter menjadi huruf kecil
+          </p>
+        </div>
+      </div>
+      <div class="bg-blue-50 rounded-lg p-4 font-mono text-sm overflow-x-auto">
+        <pre id="step-case-folding" class="whitespace-pre-wrap">-</pre>
+      </div>
+    </div>
+
+    <!-- Step 3: Cleaning -->
+    <div class="bg-white rounded-xl p-6 border border-border-light shadow-sm">
+      <div class="flex items-center gap-3 mb-4">
+        <div
+          class="size-10 rounded-full bg-green-100 flex items-center justify-center font-bold text-green-600"
+        >
+          3
+        </div>
+        <div>
+          <h3 class="text-lg font-bold">Cleaning</h3>
+          <p class="text-xs text-text-secondary">
+            Menghapus angka dan tanda baca
+          </p>
+        </div>
+      </div>
+      <div class="bg-green-50 rounded-lg p-4 font-mono text-sm overflow-x-auto">
+        <pre id="step-cleaning" class="whitespace-pre-wrap">-</pre>
+      </div>
+    </div>
+
+    <!-- Step 4: Stopword Removal -->
+    <div class="bg-white rounded-xl p-6 border border-border-light shadow-sm">
+      <div class="flex items-center gap-3 mb-4">
+        <div
+          class="size-10 rounded-full bg-yellow-100 flex items-center justify-center font-bold text-yellow-700"
+        >
+          4
+        </div>
+        <div>
+          <h3 class="text-lg font-bold">Stopword Removal</h3>
+          <p class="text-xs text-text-secondary">
+            Menghapus kata-kata umum yang tidak bermakna
+          </p>
+        </div>
+      </div>
+      <div
+        class="bg-yellow-50 rounded-lg p-4 font-mono text-sm overflow-x-auto"
+      >
+        <pre id="step-stopword-removal" class="whitespace-pre-wrap">-</pre>
+      </div>
+    </div>
+
+    <!-- Step 5: Stemming (ECS) -->
+    <div class="bg-white rounded-xl p-6 border border-border-light shadow-sm">
+      <div class="flex items-center gap-3 mb-4">
+        <div
+          class="size-10 rounded-full bg-purple-100 flex items-center justify-center font-bold text-purple-600"
+        >
+          5
+        </div>
+        <div>
+          <h3 class="text-lg font-bold">Stemming (ECS)</h3>
+          <p class="text-xs text-text-secondary">
+            Enhanced Confix Stripping - mengubah kata ke bentuk dasar
+          </p>
+        </div>
+      </div>
+      <div
+        class="bg-purple-50 rounded-lg p-4 font-mono text-sm overflow-x-auto"
+      >
+        <pre id="step-stemming" class="whitespace-pre-wrap">-</pre>
+      </div>
+    </div>
+
+    <!-- Final Tokens -->
+    <div
+      class="bg-gradient-to-br from-primary to-blue-600 text-white rounded-xl p-6 shadow-lg"
+    >
+      <div class="flex items-center gap-3 mb-4">
+        <span class="material-symbols-outlined text-3xl">check_circle</span>
+        <div>
+          <h3 class="text-lg font-bold">Hasil Akhir: Tokens</h3>
+          <p class="text-xs text-blue-100">
+            Token siap digunakan untuk pembuatan vector
+          </p>
+        </div>
+      </div>
+      <div id="final-tokens" class="flex flex-wrap gap-2">
+        <!-- Tokens will be injected here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div id="empty-state" class="text-center py-16">
+    <span class="material-symbols-outlined text-6xl text-gray-300 mb-4"
+      >text_snippet</span
+    >
+    <p class="text-text-secondary">
+      Upload dokumen di Dashboard terlebih dahulu
+    </p>
+  </div>
+</div>
+
+<script>
+  // Fetch documents
+  async function loadDocuments() {
+    try {
+      const response = await fetch("/api/documents");
+      const documents = await response.json();
+
+      const selector = document.getElementById("doc-selector");
+      selector.innerHTML = '<option value="">-- Pilih dokumen --</option>';
+
+      if (documents.length === 0) {
+        document.getElementById("empty-state").classList.remove("hidden");
+        return;
+      }
+
+      document.getElementById("empty-state").classList.add("hidden");
+
+      documents.forEach((doc) => {
+        const option = document.createElement("option");
+        option.value = doc.filename;
+        option.textContent = doc.filename;
+        selector.appendChild(option);
+      });
+    } catch (error) {
+      console.error("Error loading documents:", error);
+    }
+  }
+
+  // Load preprocessing steps
+  document
+    .getElementById("doc-selector")
+    .addEventListener("change", async (e) => {
+      const filename = e.target.value;
+
+      if (!filename) {
+        document.getElementById("preprocessing-steps").classList.add("hidden");
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `/api/preprocessing/${encodeURIComponent(filename)}`
+        );
+        const data = await response.json();
+
+        // Populate steps
+        document.getElementById("step-original").textContent =
+          data.steps.original;
+        document.getElementById("step-case-folding").textContent =
+          data.steps.case_folding;
+        document.getElementById("step-cleaning").textContent =
+          data.steps.cleaning;
+        document.getElementById("step-stopword-removal").textContent =
+          data.steps.stopword_removal;
+        document.getElementById("step-stemming").textContent =
+          data.steps.stemming;
+
+        // Populate tokens
+        const tokensContainer = document.getElementById("final-tokens");
+        tokensContainer.innerHTML = "";
+        data.steps.tokens.forEach((token) => {
+          const span = document.createElement("span");
+          span.className =
+            "px-3 py-1 bg-white/20 rounded-full text-sm font-mono";
+          span.textContent = token;
+          tokensContainer.appendChild(span);
+        });
+
+        document
+          .getElementById("preprocessing-steps")
+          .classList.remove("hidden");
+      } catch (error) {
+        console.error("Error loading preprocessing steps:", error);
+      }
+    });
+
+  // Initialize
+  document.addEventListener("DOMContentLoaded", loadDocuments);
+</script>
+{% endblock %}

@@ -1,0 +1,211 @@
+{% extends "base.html" %} {% block title %}TF-IDF{% endblock %} {% block content
+%}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <!-- Page Header -->
+  <div class="mb-8">
+    <div class="flex items-center gap-2 text-primary mb-2">
+      <span class="material-symbols-outlined text-sm">school</span>
+      <span class="text-xs font-bold uppercase tracking-wider"
+        >Educational Demo</span
+      >
+    </div>
+    <h1
+      class="text-3xl md:text-4xl font-black leading-tight tracking-[-0.033em] mb-3"
+    >
+      TF-IDF Matrix
+    </h1>
+    <p class="text-text-secondary text-base max-w-3xl">
+      Visualisasi perhitungan Term Frequency-Inverse Document Frequency untuk
+      pembobotan term.
+    </p>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+    <div class="bg-white rounded-xl p-6 border border-border-light">
+      <p class="text-sm text-text-secondary mb-2">Total Dokumen</p>
+      <p id="total-docs" class="text-2xl font-bold">0</p>
+    </div>
+    <div class="bg-white rounded-xl p-6 border border-border-light">
+      <p class="text-sm text-text-secondary mb-2">Ukuran Vocabulary</p>
+      <p id="vocab-size" class="text-2xl font-bold">0</p>
+    </div>
+    <div class="bg-white rounded-xl p-6 border border-border-light">
+      <p class="text-sm text-text-secondary mb-2">Sample Terms</p>
+      <p id="sample-terms" class="text-2xl font-bold">10</p>
+    </div>
+  </div>
+
+  <!-- TF Matrix -->
+  <div
+    class="bg-white rounded-xl p-6 border border-border-light shadow-sm mb-6"
+  >
+    <h3 class="text-xl font-bold mb-4">1. Term Frequency (TF)</h3>
+    <p class="text-sm text-text-secondary mb-4">
+      Raw count: berapa kali term muncul di dokumen
+    </p>
+    <div class="overflow-x-auto">
+      <table id="tf-table" class="w-full text-sm">
+        <thead class="bg-gray-50 border-b">
+          <tr>
+            <th class="px-4 py-3 text-left font-semibold">Term</th>
+          </tr>
+        </thead>
+        <tbody id="tf-body" class="divide-y"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- IDF Vector -->
+  <div
+    class="bg-white rounded-xl p-6 border border-border-light shadow-sm mb-6"
+  >
+    <h3 class="text-xl font-bold mb-4">2. Inverse Document Frequency (IDF)</h3>
+    <p class="text-sm text-text-secondary mb-4">
+      IDF = log(N / df) - semakin jarang term muncul, semakin tinggi nilainya
+    </p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 border-b">
+          <tr>
+            <th class="px-4 py-3 text-left font-semibold">Term</th>
+            <th class="px-4 py-3 text-right font-semibold">IDF Score</th>
+          </tr>
+        </thead>
+        <tbody id="idf-body" class="divide-y"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TF-IDF Matrix -->
+  <div class="bg-white rounded-xl p-6 border border-border-light shadow-sm">
+    <h3 class="text-xl font-bold mb-4">3. TF-IDF Matrix (TF × IDF)</h3>
+    <p class="text-sm text-text-secondary mb-4">
+      Nilai akhir yang digunakan untuk membuat document vector
+    </p>
+    <div class="overflow-x-auto">
+      <table id="tfidf-table" class="w-full text-sm">
+        <thead class="bg-gray-50 border-b">
+          <tr>
+            <th class="px-4 py-3 text-left font-semibold">Term</th>
+          </tr>
+        </thead>
+        <tbody id="tfidf-body" class="divide-y"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div id="empty-state" class="hidden text-center py-16">
+    <span class="material-symbols-outlined text-6xl text-gray-300 mb-4"
+      >table_chart</span
+    >
+    <p class="text-text-secondary">Upload dan proses dokumen terlebih dahulu</p>
+    <a
+      href="/"
+      class="inline-block mt-4 px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-700"
+    >
+      Ke Dashboard
+    </a>
+  </div>
+</div>
+
+<script>
+  async function loadTFIDFData() {
+    try {
+      const response = await fetch("/api/tfidf-matrix");
+
+      if (!response.ok) {
+        document.getElementById("empty-state").classList.remove("hidden");
+        return;
+      }
+
+      const data = await response.json();
+
+      // Update stats
+      document.getElementById("total-docs").textContent = data.documents.length;
+      document.getElementById("vocab-size").textContent = data.vocabulary_size;
+      document.getElementById("sample-terms").textContent =
+        data.sample_terms.length;
+
+      // Build TF table header
+      const tfTable = document.getElementById("tf-table");
+      const tfHeader = tfTable.querySelector("thead tr");
+      tfHeader.innerHTML =
+        '<th class="px-4 py-3 text-left font-semibold">Term</th>';
+      data.documents.forEach((doc) => {
+        const th = document.createElement("th");
+        th.className = "px-4 py-3 text-right font-semibold text-xs";
+        th.textContent = doc.substring(0, 15) + (doc.length > 15 ? "..." : "");
+        tfHeader.appendChild(th);
+      });
+
+      // Build TF table body
+      const tfBody = document.getElementById("tf-body");
+      tfBody.innerHTML = "";
+      data.tf_matrix.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td class="px-4 py-3 font-mono text-primary">${row.term}</td>`;
+        data.documents.forEach((doc) => {
+          const td = document.createElement("td");
+          td.className = "px-4 py-3 text-right font-mono text-sm";
+          td.textContent = row[doc] || 0;
+          tr.appendChild(td);
+        });
+        tfBody.appendChild(tr);
+      });
+
+      // Build IDF table
+      const idfBody = document.getElementById("idf-body");
+      idfBody.innerHTML = "";
+      Object.entries(data.idf_vector).forEach(([term, score]) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+        <td class="px-4 py-3 font-mono text-primary">${term}</td>
+        <td class="px-4 py-3 text-right font-mono font-bold">${score.toFixed(
+          3
+        )}</td>
+      `;
+        idfBody.appendChild(tr);
+      });
+
+      // Build TF-IDF table
+      const tfidfTable = document.getElementById("tfidf-table");
+      const tfidfHeader = tfidfTable.querySelector("thead tr");
+      tfidfHeader.innerHTML =
+        '<th class="px-4 py-3 text-left font-semibold">Term</th>';
+      data.documents.forEach((doc) => {
+        const th = document.createElement("th");
+        th.className = "px-4 py-3 text-right font-semibold text-xs";
+        th.textContent = doc.substring(0, 15) + (doc.length > 15 ? "..." : "");
+        tfidfHeader.appendChild(th);
+      });
+
+      const tfidfBody = document.getElementById("tfidf-body");
+      tfidfBody.innerHTML = "";
+      data.tfidf_matrix.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td class="px-4 py-3 font-mono text-primary">${row.term}</td>`;
+        data.documents.forEach((doc) => {
+          const td = document.createElement("td");
+          td.className = "px-4 py-3 text-right font-mono text-sm";
+          const value = row[doc] || 0;
+          td.textContent = value.toFixed(3);
+
+          // Color code by value
+          if (value > 0.5) td.classList.add("bg-green-50", "font-bold");
+          else if (value > 0.2) td.classList.add("bg-blue-50");
+
+          tr.appendChild(td);
+        });
+        tfidfBody.appendChild(tr);
+      });
+    } catch (error) {
+      console.error("Error loading TF-IDF data:", error);
+      document.getElementById("empty-state").classList.remove("hidden");
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", loadTFIDFData);
+</script>
+{% endblock %}

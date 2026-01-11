@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      {% block title %}Sistem IR{% endblock %} - Indonesian Document Retrieval
+    </title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Material Icons -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+    <!-- Tailwind Config -->
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: "#1152d4",
+              "background-light": "#f6f6f8",
+              "surface-light": "#ffffff",
+              "border-light": "#cfd7e7",
+              "text-main": "#0d121b",
+              "text-secondary": "#4c669a",
+            },
+            fontFamily: {
+              display: ["Inter", "sans-serif"],
+              mono: [
+                "ui-monospace",
+                "SFMono-Regular",
+                "Menlo",
+                "Monaco",
+                "Consolas",
+                "monospace",
+              ],
+            },
+          },
+        },
+      };
+    </script>
+
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .material-symbols-outlined {
+        font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+      }
+      .icon-filled {
+        font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+      }
+
+      @keyframes slide-in {
+        from {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+
+      .animate-slide-in {
+        animation: slide-in 0.3s ease-out;
+      }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+  </head>
+  <body class="bg-background-light text-text-main">
+    <!-- Navigation Bar -->
+    <nav
+      class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-border-light shadow-sm"
+    >
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+          <!-- Logo & Brand -->
+          <div class="flex items-center gap-3">
+            <div
+              class="flex items-center justify-center rounded-lg w-10 h-10 bg-gradient-to-br from-primary to-blue-600 text-white shadow-lg"
+            >
+              <span class="material-symbols-outlined">library_books</span>
+            </div>
+            <div class="flex flex-col">
+              <h1 class="text-base font-bold leading-none">Sistem IR</h1>
+              <p class="text-xs text-text-secondary">Information Retrieval</p>
+            </div>
+          </div>
+
+          <!-- Navigation Links -->
+          <div class="hidden md:flex items-center gap-1">
+            <a
+              href="/"
+              class="nav-link {% if request.path == '/' %}active{% endif %}"
+            >
+              <span class="material-symbols-outlined text-sm">dashboard</span>
+              <span>Dashboard</span>
+            </a>
+            <a
+              href="/preprocessing"
+              class="nav-link {% if request.path == '/preprocessing' %}active{% endif %}"
+            >
+              <span class="material-symbols-outlined text-sm">segment</span>
+              <span>Preprocessing</span>
+            </a>
+            <a
+              href="/tfidf"
+              class="nav-link {% if request.path == '/tfidf' %}active{% endif %}"
+            >
+              <span class="material-symbols-outlined text-sm">grid_on</span>
+              <span>TF-IDF</span>
+            </a>
+            <a
+              href="/similarity"
+              class="nav-link {% if request.path == '/similarity' %}active{% endif %}"
+            >
+              <span class="material-symbols-outlined text-sm">hub</span>
+              <span>Similarity</span>
+            </a>
+          </div>
+
+          <!-- Mobile Menu Button -->
+          <button
+            id="mobile-menu-btn"
+            class="md:hidden p-2 rounded-lg hover:bg-gray-100"
+          >
+            <span class="material-symbols-outlined">menu</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu -->
+      <div
+        id="mobile-menu"
+        class="hidden md:hidden border-t border-border-light bg-white"
+      >
+        <div class="px-4 py-2 space-y-1">
+          <a
+            href="/"
+            class="mobile-nav-link {% if request.path == '/' %}active{% endif %}"
+            >Dashboard</a
+          >
+          <a
+            href="/preprocessing"
+            class="mobile-nav-link {% if request.path == '/preprocessing' %}active{% endif %}"
+            >Preprocessing</a
+          >
+          <a
+            href="/tfidf"
+            class="mobile-nav-link {% if request.path == '/tfidf' %}active{% endif %}"
+            >TF-IDF</a
+          >
+          <a
+            href="/similarity"
+            class="mobile-nav-link {% if request.path == '/similarity' %}active{% endif %}"
+            >Similarity</a
+          >
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="min-h-screen">{% block content %}{% endblock %}</main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-border-light py-6 mt-auto">
+      <div
+        class="max-w-7xl mx-auto px-4 text-center text-sm text-text-secondary"
+      >
+        <p>
+          © 2024 Indonesian Document Retrieval System. Powered by Sastrawi &
+          Flask.
+        </p>
+      </div>
+    </footer>
+
+    <!-- Base Styles -->
+    <style>
+      .nav-link {
+        @apply flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-text-secondary hover:bg-blue-50 hover:text-primary transition-all;
+      }
+      .nav-link.active {
+        @apply bg-primary text-white shadow-md;
+      }
+      .nav-link.active .material-symbols-outlined {
+        font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+      }
+      .mobile-nav-link {
+        @apply block px-3 py-2 rounded-lg text-sm font-medium text-text-secondary hover:bg-blue-50 hover:text-primary;
+      }
+      .mobile-nav-link.active {
+        @apply bg-primary text-white;
+      }
+    </style>
+
+    <!-- Base JavaScript -->
+    <script>
+      // Mobile menu toggle
+      document
+        .getElementById("mobile-menu-btn")
+        .addEventListener("click", function () {
+          const menu = document.getElementById("mobile-menu");
+          menu.classList.toggle("hidden");
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

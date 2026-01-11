@@ -1,0 +1,227 @@
+{% extends "base.html" %} {% block title %}Similarity{% endblock %} {% block
+content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <!-- Page Header -->
+  <div class="mb-8">
+    <div class="flex items-center gap-2 text-primary mb-2">
+      <span class="material-symbols-outlined text-sm">school</span>
+      <span class="text-xs font-bold uppercase tracking-wider"
+        >Search Results</span
+      >
+    </div>
+    <h1
+      class="text-3xl md:text-4xl font-black leading-tight tracking-[-0.033em] mb-3"
+    >
+      Cosine Similarity Analysis
+    </h1>
+    <p class="text-text-secondary text-base max-w-3xl">
+      Analisis kemiripan dokumen menggunakan Cosine Similarity dan ranking
+      berdasarkan relevansi.
+    </p>
+  </div>
+
+  <!-- Query Input -->
+  <div
+    class="bg-white rounded-xl p-6 border border-border-light shadow-sm mb-6"
+  >
+    <label class="block text-sm font-bold mb-3">Masukkan Query</label>
+    <div class="flex gap-3">
+      <input
+        id="query-input"
+        type="text"
+        class="flex-1 px-4 py-3 border border-border-light rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+        placeholder="Contoh: teknologi informasi pendidikan"
+      />
+      <button
+        id="btn-analyze"
+        class="px-6 py-3 bg-primary text-white rounded-lg font-bold hover:bg-blue-700 transition-colors"
+      >
+        Analisis
+      </button>
+    </div>
+  </div>
+
+  <!-- Results Container -->
+  <div id="results-container" class="hidden space-y-6">
+    <!-- Query Preprocessing -->
+    <div class="bg-white rounded-xl p-6 border border-border-light shadow-sm">
+      <h3 class="text-lg font-bold mb-4">Query Preprocessing</h3>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div>
+          <p class="text-xs font-semibold text-text-secondary mb-2">
+            Query Asli
+          </p>
+          <p
+            id="query-original"
+            class="font-mono text-sm bg-gray-50 p-3 rounded"
+          >
+            -
+          </p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-text-secondary mb-2">
+            Query Tokens
+          </p>
+          <div id="query-tokens" class="flex flex-wrap gap-2">
+            <!-- Tokens will be injected -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Similarity Scores -->
+    <div class="bg-white rounded-xl p-6 border border-border-light shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">Similarity Scores (Ranked)</h3>
+        <span id="result-count" class="text-sm text-text-secondary"
+          >0 dokumen</span
+        >
+      </div>
+
+      <div class="space-y-3" id="similarity-results">
+        <!-- Results will be injected -->
+      </div>
+    </div>
+
+    <!-- Cosine Similarity Formula -->
+    <div
+      class="bg-gradient-to-br from-primary to-blue-600 text-white rounded-xl p-6"
+    >
+      <h3 class="text-lg font-bold mb-3">Cosine Similarity Formula</h3>
+      <div class="bg-white/10 rounded-lg p-4 font-mono text-center text-xl">
+        similarity = (A · B) / (||A|| × ||B||)
+      </div>
+      <p class="text-sm text-blue-100 mt-3">
+        Mengukur sudut antara dua vector. Nilai 1 = identik, 0 = tidak mirip
+        sama sekali.
+      </p>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div id="empty-state" class="text-center py-16">
+    <span class="material-symbols-outlined text-6xl text-gray-300 mb-4"
+      >search</span
+    >
+    <p class="text-text-secondary">
+      Masukkan query untuk melihat hasil pencarian
+    </p>
+  </div>
+</div>
+
+<script>
+  async function analyzeQuery() {
+    const query = document.getElementById("query-input").value.trim();
+
+    if (!query) {
+      alert("Masukkan query terlebih dahulu");
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/similarity-detail", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        alert(error.error);
+        return;
+      }
+
+      const data = await response.json();
+
+      // Show results container
+      document.getElementById("empty-state").classList.add("hidden");
+      document.getElementById("results-container").classList.remove("hidden");
+
+      // Populate query info
+      document.getElementById("query-original").textContent = data.query;
+
+      const tokensContainer = document.getElementById("query-tokens");
+      tokensContainer.innerHTML = "";
+      data.query_steps.tokens.forEach((token) => {
+        const span = document.createElement("span");
+        span.className =
+          "px-3 py-1 bg-primary text-white rounded-full text-sm font-mono";
+        span.textContent = token;
+        tokensContainer.appendChild(span);
+      });
+
+      // Populate results
+      document.getElementById(
+        "result-count"
+      ).textContent = `${data.all_results.length} dokumen`;
+
+      const resultsContainer = document.getElementById("similarity-results");
+      resultsContainer.innerHTML = "";
+
+      data.all_results.forEach((result, index) => {
+        const score = result.similarity;
+        const percentage = (score * 100).toFixed(1);
+
+        let badgeColor = "bg-gray-100 text-gray-600";
+        let barColor = "bg-gray-400";
+
+        if (score > 0.5) {
+          badgeColor = "bg-green-100 text-green-700";
+          barColor = "bg-green-500";
+        } else if (score > 0.2) {
+          badgeColor = "bg-blue-100 text-blue-700";
+          barColor = "bg-blue-500";
+        } else if (score > 0) {
+          badgeColor = "bg-yellow-100 text-yellow-700";
+          barColor = "bg-yellow-500";
+        }
+
+        const div = document.createElement("div");
+        div.className =
+          "border border-border-light rounded-lg p-4 hover:shadow-md transition-shadow";
+        div.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-3">
+            <span class="text-xl font-bold text-text-secondary">#${
+              index + 1
+            }</span>
+            <span class="font-medium text-sm">${result.filename}</span>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold ${badgeColor}">
+            ${percentage}%
+          </span>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="flex-1 bg-gray-200 rounded-full h-2">
+            <div class="${barColor} h-2 rounded-full transition-all" style="width: ${percentage}%"></div>
+          </div>
+          <span class="font-mono text-sm text-text-secondary min-w-[4rem] text-right">${score.toFixed(
+            4
+          )}</span>
+        </div>
+      `;
+        resultsContainer.appendChild(div);
+      });
+    } catch (error) {
+      console.error("Error analyzing query:", error);
+      alert("Error saat menganalisis query");
+    }
+  }
+
+  document
+    .getElementById("btn-analyze")
+    .addEventListener("click", analyzeQuery);
+  document.getElementById("query-input").addEventListener("keypress", (e) => {
+    if (e.key === "Enter") analyzeQuery();
+  });
+
+  // Check if there are results from dashboard
+  const savedResults = sessionStorage.getItem("lastSearchResults");
+  if (savedResults) {
+    const data = JSON.parse(savedResults);
+    document.getElementById("query-input").value = data.query;
+    analyzeQuery();
+    sessionStorage.removeItem("lastSearchResults");
+  }
+</script>
+{% endblock %}
