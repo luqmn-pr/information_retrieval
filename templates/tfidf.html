@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}TF-IDF Matrix - Indonesian Document Retrieval{% endblock %}
+
+{% block content %}
+<div class="animate-fadeIn space-y-6">
+    <div>
+        <h1 class="text-3xl font-bold gradient-text mb-2">TF-IDF Matrix</h1>
+        <p class="text-gray-400">Term Frequency - Inverse Document Frequency visualization</p>
+    </div>
+    
+    <!-- Formula Explanation -->
+    <div class="glass rounded-xl p-6">
+        <h2 class="text-xl font-bold mb-4">TF-IDF Formula</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-gray-800/50 rounded-lg p-4">
+                <h3 class="font-medium text-primary-400 mb-2">Term Frequency (TF)</h3>
+                <p class="text-sm text-gray-400">TF(t, d) = count of term t in document d</p>
+            </div>
+            <div class="bg-gray-800/50 rounded-lg p-4">
+                <h3 class="font-medium text-purple-400 mb-2">Inverse Document Frequency (IDF)</h3>
+                <p class="text-sm text-gray-400">IDF(t) = log₁₀(N / df(t))</p>
+                <p class="text-xs text-gray-500 mt-1">N = total docs, df = docs containing term</p>
+            </div>
+            <div class="bg-gray-800/50 rounded-lg p-4">
+                <h3 class="font-medium text-green-400 mb-2">TF-IDF</h3>
+                <p class="text-sm text-gray-400">TF-IDF(t, d) = TF(t, d) × IDF(t)</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Matrix Table -->
+    <div class="glass rounded-xl p-6 overflow-x-auto">
+        <h2 class="text-xl font-bold mb-4">Top Terms Matrix (Top 50 by TF-IDF score)</h2>
+        
+        {% if matrix_data.documents %}
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <thead>
+                    <tr class="border-b border-gray-700">
+                        <th class="py-3 px-4 text-left font-medium text-gray-300 sticky left-0 bg-gray-900">Document</th>
+                        {% for term in matrix_data.terms[:20] %}
+                        <th class="py-3 px-3 text-center font-medium text-gray-300 min-w-16">{{ term }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in matrix_data.documents %}
+                    {% set doc_idx = loop.index0 %}
+                    <tr class="border-b border-gray-800 hover:bg-gray-800/50">
+                        <td class="py-3 px-4 font-medium truncate max-w-xs sticky left-0 bg-gray-900">{{ doc }}</td>
+                        {% for term in matrix_data.terms[:20] %}
+                        <td class="py-3 px-3 text-center">
+                            {% set value = matrix_data.matrix[doc_idx].get(term, 0) %}
+                            {% if value > 0 %}
+                            <span class="px-2 py-1 rounded text-xs {% if value > 0.5 %}bg-green-600/30 text-green-400{% elif value > 0.1 %}bg-yellow-600/30 text-yellow-400{% else %}bg-gray-700 text-gray-400{% endif %}">
+                                {{ "%.2f"|format(value) }}
+                            </span>
+                            {% else %}
+                            <span class="text-gray-600">-</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <p class="mt-4 text-sm text-gray-500">
+            Showing top 20 terms. For full matrix, use the 
+            <a href="/docs#/API/get_tfidf_matrix_api_tfidf_matrix_get" target="_blank" class="text-primary-400 hover:underline">API endpoint</a>.
+        </p>
+        {% else %}
+        <div class="text-center py-12 text-gray-500">
+            <svg class="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            <p>No documents loaded. Upload documents to see the TF-IDF matrix.</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Legend -->
+    <div class="glass rounded-xl p-6">
+        <h3 class="font-bold mb-4">Color Legend</h3>
+        <div class="flex space-x-6 text-sm">
+            <div class="flex items-center space-x-2">
+                <span class="w-4 h-4 bg-green-600/30 rounded"></span>
+                <span class="text-gray-400">High (>0.5)</span>
+            </div>
+            <div class="flex items-center space-x-2">
+                <span class="w-4 h-4 bg-yellow-600/30 rounded"></span>
+                <span class="text-gray-400">Medium (0.1-0.5)</span>
+            </div>
+            <div class="flex items-center space-x-2">
+                <span class="w-4 h-4 bg-gray-700 rounded"></span>
+                <span class="text-gray-400">Low (<0.1)</span>
+            </div>
+            <div class="flex items-center space-x-2">
+                <span class="text-gray-600">-</span>
+                <span class="text-gray-400">Zero (term not in doc)</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
