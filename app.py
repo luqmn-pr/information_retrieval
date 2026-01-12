@@ -1,42 +1,44 @@
-from flask import Flask, render_template, request, jsonify, session
+from flask import Flask, render_template, request, jsonify
 from werkzeug.utils import secure_filename
-from datetime import timedelta
-import uuid
 
 # Import our custom utilities
-from utils.file_handlers import extract_text_from_file
+from utils.file_handlers import (
+    extract_text_from_file, 
+    save_uploaded_file, 
+    delete_file_from_dataset,
+    clear_all_dataset_files
+)
 from utils.tfidf_engine import TFIDFEngine
 from utils.preprocessing import preprocess
+from utils.cache_manager import get_cache_stats, clear_cache
 
 app = Flask(__name__)
-app.secret_key = 'your-secret-key-change-this-in-production-2024'  # Change this!
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=2)
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
 
 # Allowed file extensions
-ALLOWED_EXTENSIONS = {'txt', 'pdf', 'docx'}
+ALLOWED_EXTENSIONS = {'txt', 'pdf', 'docx', 'doc'}
 
-# Server-side storage for engines (keyed by session ID)
-engines_storage = {}
+# Global TF-IDF Engine (shared across all users)
+engine = TFIDFEngine()
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
-def get_session_id():
-    """Get or create session ID"""
-    if 'session_id' not in session:
-        session['session_id'] = str(uuid.uuid4())
-        session.permanent = True
-    return session['session_id']
+# ============================================================================
+# STARTUP: Load documents from dataset folder
+# ============================================================================
 
-def get_engine():
-    """Get or create TFIDFEngine instance for current session"""
-    session_id = get_session_id()
+def load_dataset_on_startup():
+    """Load all documents from dataset folder when server starts"""
+    print("\n" + "="*60)
+    print("🚀 Starting Document Loading...")
+    print("="*60)
     
-    if session_id not in engines_storage:
-        engines_storage[session_id] = TFIDFEngine()
+    loaded = engine.load_from_dataset(use_parallel=True)
     
-    return engines_storage[session_id]
+    print("="*60)
+    print(f"✅ Startup complete: {loaded} documents loaded")
+    print("="*60 + "\n")
 
 # ============================================================================
 # ROUTES - Pages
@@ -69,15 +71,30 @@ def similarity():
 @app.route('/api/stats', methods=['GET'])
 def api_stats():
     """Get current corpus statistics"""
-    engine = get_engine()
     stats = engine.get_stats()
     return jsonify(stats)
+
+@app.route('/api/loading-progress', methods=['GET'])
+def api_loading_progress():
+    """Get current loading progress"""
+    progress = engine.get_loading_progress()
+    return jsonify(progress)
+
+@app.route('/api/cache-stats', methods=['GET'])
+def api_cache_stats():
+    """Get cache statistics"""
+    stats = get_cache_stats()
+    return jsonify(stats)
+
+@app.route('/api/clear-cache', methods=['POST'])
+def api_clear_cache():
+    """Clear preprocessing cache"""
+    clear_cache()
+    return jsonify({'success': True, 'message': 'Cache cleared'})
 
 @app.route('/api/documents', methods=['GET'])
 def api_documents():
     """Get list of all documents"""
-    engine = get_engine()
-    
     documents = []
     for idx, row in engine.df_docs.iterrows():
         # Calculate file size estimation (characters)
@@ -102,12 +119,11 @@ def api_documents():
 
 @app.route('/api/upload', methods=['POST'])
 def api_upload():
-    """Upload and process document(s)"""
+    """Upload and process document(s) - saves to dataset folder"""
     if 'files[]' not in request.files:
         return jsonify({'error': 'No files provided'}), 400
     
     files = request.files.getlist('files[]')
-    engine = get_engine()
     
     uploaded = []
     errors = []
@@ -122,14 +138,17 @@ def api_upload():
                     errors.append(f"{filename}: File already exists")
                     continue
                 
-                # Extract text from file (in-memory)
+                # Extract text from file (in-memory first)
                 content = extract_text_from_file(file)
                 
                 if not content.strip():
                     errors.append(f"{filename}: Empty or unreadable content")
                     continue
                 
-                # Add to engine
+                # Save file to dataset folder
+                save_uploaded_file(file, filename)
+                
+                # Add to engine (will be cached automatically)
                 engine.add_document(filename, content)
                 uploaded.append(filename)
                 
@@ -147,25 +166,31 @@ def api_upload():
 
 @app.route('/api/documents/<filename>', methods=['DELETE'])
 def api_delete_document(filename):
-    """Delete a document"""
-    engine = get_engine()
-    
+    """Delete a document from both engine and disk"""
     if filename not in engine.df_docs['filename'].values:
         return jsonify({'error': 'Document not found'}), 404
     
+    # Remove from engine (also removes from cache)
     engine.remove_document(filename)
+    
+    # Remove from disk
+    delete_file_from_dataset(filename)
     
     return jsonify({'success': True, 'message': f'{filename} deleted'})
 
 @app.route('/api/reset', methods=['POST'])
 def api_reset():
-    """Reset all documents"""
-    session_id = get_session_id()
+    """Reset all documents - clears engine, cache, and deletes all files"""
+    # Clear all files from dataset folders
+    deleted_count = clear_all_dataset_files()
     
-    # Create new engine instance
-    engines_storage[session_id] = TFIDFEngine()
+    # Reset engine (also clears cache)
+    engine.reset()
     
-    return jsonify({'success': True, 'message': 'All documents cleared'})
+    return jsonify({
+        'success': True, 
+        'message': f'All documents cleared ({deleted_count} files deleted)'
+    })
 
 @app.route('/api/search', methods=['POST'])
 def api_search():
@@ -175,8 +200,6 @@ def api_search():
     
     if not query:
         return jsonify({'error': 'Query is required'}), 400
-    
-    engine = get_engine()
     
     if len(engine.df_docs) == 0:
         return jsonify({'error': 'No documents in corpus'}), 400
@@ -200,8 +223,6 @@ def api_search():
 @app.route('/api/preprocessing/<filename>', methods=['GET'])
 def api_preprocessing_steps(filename):
     """Get preprocessing steps for a specific document"""
-    engine = get_engine()
-    
     steps = engine.get_preprocessing_steps(filename)
     
     if steps is None:
@@ -215,8 +236,6 @@ def api_preprocessing_steps(filename):
 @app.route('/api/tfidf-matrix', methods=['GET'])
 def api_tfidf_matrix():
     """Get TF-IDF matrix data"""
-    engine = get_engine()
-    
     if engine.df_tfidf is None or len(engine.df_docs) == 0:
         return jsonify({'error': 'No documents processed'}), 400
     
@@ -263,8 +282,6 @@ def api_similarity_detail():
     if not query:
         return jsonify({'error': 'Query is required'}), 400
     
-    engine = get_engine()
-    
     if len(engine.df_docs) == 0:
         return jsonify({'error': 'No documents in corpus'}), 400
     
@@ -308,4 +325,8 @@ def internal_error(error):
 # ============================================================================
 
 if __name__ == '__main__':
+    # Load documents from dataset folder on startup
+    load_dataset_on_startup()
+    
+    # Run Flask server
     app.run(debug=True, host='0.0.0.0', port=5000)
